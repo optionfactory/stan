@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Stan, archivio dei report</title>
+<link rel="icon" type="image/svg+xml" href="{{.Favicon}}">
+<style>
+{{.Stylesheet}}
+.weeks { display: flex; flex-direction: column; gap: 1rem; max-width: 47.5rem; }
+.week .counts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 0.5rem; font-size: 0.8125rem; color: var(--ink-2); }
+.week .counts strong { margin-right: 0.25rem; font: 500 1.125rem/1.2 var(--font-title); font-variant-numeric: tabular-nums; color: var(--ink); }
+.week .counts .look strong { color: var(--orange-text); }
+.week .top { margin-top: 0.75rem; padding-left: 1.25rem; color: var(--ink); }
+.week .empty { margin-top: 0.75rem; }
+</style>
+</head>
+<body>
+{{- .Bar}}
+<main>
+<header class="masthead">
+<p class="eyebrow">Archivio dei report</p>
+<h1>Opportunità di mercato</h1>
+<p class="summary">Un report ogni settimana: il più recente in cima, poi le settimane precedenti.</p>
+</header>
+{{- if .Current}}
+
+<section>
+<h2>Ultimo report</h2>
+<div class="weeks">
+{{template "week" .Current}}
+</div>
+</section>
+{{- if .Older}}
+
+<section>
+<h2>Settimane precedenti</h2>
+<div class="weeks">
+{{- range .Older}}
+{{template "week" .}}
+{{- end}}
+</div>
+</section>
+{{- end}}
+{{- else}}
+
+<div class="evolution">
+<p class="eyebrow">Primo report</p>
+<p>Non c'è ancora nessun report: il primo arriva con la prossima esecuzione settimanale.</p>
+</div>
+{{- end}}
+</main>
+</body>
+</html>
+{{- define "week" -}}
+<article class="card week">
+<header>
+<h3><a href="{{.Date}}/">{{.Date.Italian}}</a></h3>
+</header>
+<div class="counts">
+<span><strong>{{.Counts.OnTime}}</strong>in tempo</span>
+<span><strong>{{.Counts.New}}</strong>{{if eq .Counts.New 1}}nuova{{else}}nuove{{end}}</span>
+<span{{if .Counts.StartingSoon}} class="look"{{end}}><strong>{{.Counts.StartingSoon}}</strong>da avviare entro {{startingSoonMonths}} mesi</span>
+</div>
+{{- if .Top}}
+<ol class="top">
+{{- range .Top}}
+<li>{{.}}</li>
+{{- end}}
+</ol>
+{{- else}}
+<p class="empty">Nessun tema con una finestra ancora aperta.</p>
+{{- end}}
+</article>
+{{- end}}

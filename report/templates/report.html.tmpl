@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{.Title}}</title>
+<link rel="icon" type="image/svg+xml" href="{{.Favicon}}">
+<style>
+{{.Stylesheet}}
+</style>
+</head>
+<body>
+{{- .Bar}}
+<main>
+<header class="masthead">
+<div class="brand">
+{{- if not .Bar}}
+<div class="name"><span class="mark">{}</span>Stan</div>
+{{- end}}
+<time datetime="{{.Date}}">{{.Date.Italian}}</time>
+</div>
+<p class="eyebrow">Report settimanale</p>
+<h1>Opportunità di mercato</h1>
+{{- if .Summary}}
+<p class="summary">{{.Summary}}</p>
+{{- end}}
+<div class="numbers">
+{{- range .Numbers}}
+<div{{if .NeedsLook}} class="look"{{end}}><strong>{{.Value}}</strong><span>{{.Label}}</span></div>
+{{- end}}
+</div>
+</header>
+
+<div class="evolution">
+<p class="eyebrow">{{.Evolution.Heading}}</p>
+<p>{{.Evolution.Text}}</p>
+</div>
+
+<section class="cruscotto-section">
+<h2>Cruscotto</h2>
+<p class="intro">I temi su cui si è ancora in tempo, ordinati per verdetto e punteggio. Ogni riga è un indicatore del brief: i pallini pieni su cinque dicono quanto è favorevole.</p>
+{{- if .Cards}}
+<div class="legend">
+<span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="#1A47B0"/></svg>favorevole, 4-5 pieni</span>
+<span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="#8A9096"/></svg>medio, 3 pieni</span>
+<span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="#C2441A"/></svg>sfavorevole, 1-2 pieni</span>
+<span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.375" fill="none" stroke="#8A9096" stroke-width="1.25"/></svg>vuoto</span>
+</div>
+<div class="cards">
+{{- range .Cards}}
+<article class="card {{.Verdict}}" data-theme="{{.ID}}">
+<header>
+<h3><a href="#scheda-{{.ID}}">{{.Title}}</a></h3>
+{{template "pill" .Verdict}}
+</header>
+<p class="start">Ultima data utile {{template "date" .LastUsefulStart}}</p>
+<div class="indicators">
+{{- range .Rows}}
+<div><svg class="dots" width="66" height="10" viewBox="0 0 66 10" role="img" aria-label="{{.Value}} su 5">
+{{- $colour := .Colour}}{{range .Dots}}{{if .Filled}}<circle cx="{{.X}}" cy="5" r="5" fill="{{$colour}}"/>{{else}}<circle cx="{{.X}}" cy="5" r="4.375" fill="none" stroke="#8A9096" stroke-width="1.25"/>{{end}}{{end -}}
+</svg><span><span class="name">{{.Name}}</span> <span class="label">{{.Label}}</span></span></div>
+{{- end}}
+</div>
+</article>
+{{- end}}
+</div>
+{{- else}}
+<p class="empty">Nessun tema ha una finestra ancora aperta questa settimana: i temi valutati sono nella tabella del radar.</p>
+{{- end}}
+</section>
+
+<section class="timeline-section">
+<h2>Linea temporale</h2>
+<p class="intro">Ogni barra va dall'ultima data utile per iniziare alla scadenza; la tacca nera è l'inizio acquisti, la linea tratteggiata la data del report. Le barre a righe sono i temi per cui è tardi.</p>
+{{- if .Timeline.Rows}}{{with .Timeline}}
+<figure class="timeline">
+<svg width="100%" height="{{.Height}}" style="min-width: {{.MinWidth}}px" role="img" aria-label="Linea temporale dei temi con verdetto; le stesse date sono nella tabella del radar">
+<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6"><rect class="ground" width="6" height="6"/><path d="M-1,1 l2,-2 M0,6 l6,-6 M5,7 l2,-2" stroke="#8A9096" stroke-width="1.5"/></pattern></defs>
+{{- $bottom := .RowsBottom}}
+{{- range .Years}}
+<line x1="{{.X}}%" y1="20" x2="{{.X}}%" y2="{{$bottom}}" stroke="#C9CDD1" stroke-width="1"/>
+<text class="axis" x="{{.X}}%" dx="4" y="14" fill="#4A5258">{{.Year}}</text>
+{{- end}}
+<line x1="{{.ReportX}}%" y1="20" x2="{{.ReportX}}%" y2="{{.CaptionY}}" stroke="#13181C" stroke-width="1" stroke-dasharray="4 3"/>
+<text class="today" x="{{.ReportX}}%" dx="5" y="{{.CaptionY}}" fill="#13181C">data del report <tspan>{{.DateLabel}}</tspan></text>
+{{- range .Rows}}
+<g class="bar {{.Verdict}}" data-theme="{{.ID}}" data-from="{{.LastUsefulStart}}" data-to="{{.Window.Deadline.Date}}">
+<rect class="ground" x="{{.LabelX}}%" y="{{.BackY}}" width="{{.BackWidth}}" height="16" transform="translate({{.BackShift}} 0)"/>
+{{- if eq .Verdict "tardi"}}
+<rect x="{{.X}}%" y="{{.BarY}}" width="{{.Width}}%" height="8" rx="4" fill="url(#hatch)" stroke="#8A9096" stroke-width="1"/>
+{{- else}}
+<rect x="{{.X}}%" y="{{.BarY}}" width="{{.Width}}%" height="8" rx="4" fill="{{.VerdictColour}}"/>
+{{- end}}
+{{- if .ShowBuying}}
+<line x1="{{.BuyingX}}%" y1="{{.TickTop}}" x2="{{.BuyingX}}%" y2="{{.TickBottom}}" stroke="#13181C" stroke-width="2"/>
+{{- end}}
+<text class="label" x="{{.LabelX}}%" y="{{.LabelY}}" text-anchor="{{.LabelAnchor}}"><tspan class="title" fill="#13181C">{{.Label}}</tspan><tspan dx="8" fill="{{.VerdictColour}}">{{.Verdict.Label}}</tspan><tspan class="dates" dx="8" fill="#4A5258">{{numeric .LastUsefulStart}} – {{numeric .Window.Deadline.Date}}</tspan></text>
+</g>
+{{- end}}
+</svg>
+</figure>
+{{- end}}
+{{- else}}
+<p class="empty">Nessun tema con un verdetto questa settimana.</p>
+{{- end}}
+</section>
+
+<section class="radar-section">
+<h2>Radar normativo</h2>
+<p class="intro">Tutti i temi con un verdetto, compresi quelli per cui è tardi: è la versione in testo della linea temporale.</p>
+{{- if .Themes}}
+<div class="table">
+<table class="radar">
+<thead><tr><th scope="col">Tema</th><th scope="col">Verdetto</th><th scope="col">Ultima data utile</th><th scope="col">Inizio acquisti</th><th scope="col">Scadenza</th><th scope="col" class="score">Punti</th></tr></thead>
+<tbody>
+{{- range .Themes}}
+<tr data-theme="{{.ID}}"><td><div class="theme"><a href="#scheda-{{.ID}}">{{.Title}}</a></div><div class="context">{{.Status.Label}} · sviluppo {{.Window.Development.Months}} mesi · {{.History}}</div></td><td>{{template "pill" .Verdict}}</td><td class="date">{{template "date" .LastUsefulStart}}</td><td class="date">{{template "date" .Window.BuyingStart.Date}}</td><td class="date">{{template "date" .Window.Deadline.Date}}</td><td class="score">{{.Score}}</td></tr>
+{{- end}}
+</tbody>
+</table>
+</div>
+{{- else}}
+<p class="empty">Nessun tema con un verdetto questa settimana.</p>
+{{- end}}
+</section>
+
+<section class="schede-section">
+<h2>Schede</h2>
+<p class="intro">Una scheda per tema, compresi quelli per cui è tardi. Le tre date della finestra sono stime motivate; l'ultima data utile e il verdetto li calcola il programma.</p>
+{{- if .Themes}}
+<div class="schede">
+{{- range .Themes}}
+<article class="scheda" id="scheda-{{.ID}}">
+<header>
+<h3>{{.Title}}</h3>
+{{template "pill" .Verdict}}
+</header>
+<p class="what"><strong>Di cosa si tratta.</strong> {{.Detail.What}}</p>
+<p class="why"><strong>Perché ci riguarda.</strong> {{.Detail.WhyUs}}</p>
+<p class="eyebrow">Finestra di sviluppo</p>
+<table class="window"><tbody>
+<tr><th scope="row">Scadenza</th><td>{{template "date" .Window.Deadline.Date}}</td><td>{{.Window.Deadline.Reason}}{{template "cites" .DeadlineCites}}</td></tr>
+<tr><th scope="row">Inizio acquisti</th><td>{{template "date" .Window.BuyingStart.Date}}</td><td>{{.Window.BuyingStart.Reason}}{{template "cites" .BuyingCites}}</td></tr>
+<tr><th scope="row">Sviluppo</th><td>{{.Window.Development.Months}} mesi</td><td>{{.Window.Development.Reason}}{{template "cites" .DevelopmentCites}}</td></tr>
+<tr><th scope="row">Ultima data utile</th><td>{{template "date" .LastUsefulStart}}</td><td>{{template "pill" .Verdict}} inizio acquisti meno {{.Window.Development.Months}} mesi</td></tr>
+</tbody></table>
+{{- if .Detail.ProductIdeas}}
+<p class="eyebrow">Idee di prodotto</p>
+{{- if .IdeasNote}}
+<p class="ideas-note">{{.IdeasNote}}</p>
+{{- end}}
+<ul class="ideas">
+{{- range .Detail.ProductIdeas}}
+<li>{{if .Title}}<strong>{{.Title}}.</strong> {{end}}{{.Description}}</li>
+{{- end}}
+</ul>
+{{- else}}
+<p class="ideas-note alone">{{.IdeasNote}}</p>
+{{- end}}
+{{- if .Cited}}
+<p class="cited">Fonti: {{range $i, $s := .Cited}}{{if $i}} · {{end}}{{inc $i}}.&nbsp;<a href="{{$s.URL}}">{{$s.Title}}</a>{{end}}</p>
+{{- end}}
+</article>
+{{- end}}
+</div>
+{{- else}}
+<p class="empty">Nessun tema questa settimana.</p>
+{{- end}}
+</section>
+
+<section class="monitor-section">
+<h2>Da monitorare</h2>
+<p class="intro">Normative ancora in proposta: senza una scadenza certa non hanno verdetto.</p>
+{{- if .Watch}}
+<ul class="monitor">
+{{- range .Watch}}
+<li>
+<div class="head"><span class="title">{{.Title}}</span><span class="pill proposta">in proposta</span></div>
+{{- if .Summary}}
+<p>{{.Summary}}</p>
+{{- end}}
+<p>Data stimata {{if .EstimatedDate.IsZero}}non indicata{{else}}<time datetime="{{.EstimatedDate.YearMonth}}">{{.EstimatedDate.ItalianMonth}}</time>{{end}}{{if .Condition}}; diventa certa con: {{.Condition}}{{end}}</p>
+{{- if .Sources}}
+<p class="cited">Fonti: {{range $i, $s := .Sources}}{{if $i}} · {{end}}<a href="{{$s.URL}}">{{$s.Title}}</a>{{end}}</p>
+{{- end}}
+</li>
+{{- end}}
+</ul>
+{{- else}}
+<p class="empty">Nessuna normativa da monitorare questa settimana.</p>
+{{- end}}
+</section>
+
+<section class="sources-section">
+<h2>Fonti</h2>
+<p class="intro">Solo pagine lette dalle ricerche di questa settimana.</p>
+{{- if .AllSources}}
+<ol class="sources">
+{{- range .AllSources}}
+<li>{{.Title}}<span class="url"><a href="{{.URL}}">{{.URL}}</a></span></li>
+{{- end}}
+</ol>
+{{- else}}
+<p class="empty">Nessuna fonte.</p>
+{{- end}}
+</section>
+
+<aside class="closing">
+<p class="heading">Nota sulla raccolta</p>
+{{- if .Note}}
+<ul>
+{{- range .Note}}
+<li>{{.}}</li>
+{{- end}}
+</ul>
+{{- else}}
+<p>Nessuna ricerca fallita e nessuna voce scartata.</p>
+{{- end}}
+<p>{{.UsageLine}}</p>
+</aside>
+</main>
+</body>
+</html>
+{{- define "bar"}}
+<header class="site-bar">
+<a class="brand" href="/"><img src="{{.}}" alt="" width="22" height="22">Stan</a>
+<nav aria-label="Pagine del sito"><a href="/">Tutti i report</a></nav>
+<a class="sign-out" href="/logout"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>Esci</a>
+</header>
+{{- end}}
+{{- define "pill"}}<span class="pill {{.}}">{{.Label}}</span>{{end}}
+{{- define "date"}}<time datetime="{{.}}">{{numeric .}}</time>{{end}}
+{{- define "cites"}}{{if .}} <span class="cite">· {{range $i, $n := .}}{{if $i}}, {{end}}fonte {{$n}}{{end}}</span>{{end}}{{end}}
